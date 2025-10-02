@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de PDF - Mensagem SWIFT</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #003d7a 0%, #0055a5 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            max-width: 1000px;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #003d7a 0%, #0055a5 100%);
+            color: white;
+            padding: 20px 30px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .header-logo {
+            width: 65px;
+            height: 65px;
+            background: white;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            padding: 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+
+            .header-logo img {
+                max-width: 100%;
+                max-height: 100%;
+                object-fit: contain;
+            }
+
+        .header-content {
+            flex: 1;
+        }
+
+            .header-content h1 {
+                font-size: 19px;
+                margin-bottom: 6px;
+                font-weight: 600;
+                line-height: 1.3;
+            }
+
+            .header-content p {
+                opacity: 0.9;
+                font-size: 13px;
+                margin: 0;
+                font-weight: 400;
+            }
+
+        .content {
+            padding: 30px 40px;
+        }
+
+        .section-title {
+            font-size: 13px;
+            color: #003d7a;
+            font-weight: 600;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .upload-area {
+            border: 2px dashed #0055a5;
+            border-radius: 6px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-bottom: 30px;
+            background: #fafafa;
+        }
+
+            .upload-area:hover {
+                background: #f0f7ff;
+                border-color: #003d7a;
+            }
+
+            .upload-area.dragover {
+                background: #e6f2ff;
+                border-color: #003d7a;
+            }
+
+            .upload-area h3 {
+                font-size: 18px;
+                color: #333;
+                font-weight: 500;
+                margin-bottom: 8px;
+            }
+
+            .upload-area p {
+                font-size: 14px;
+                color: #666;
+                margin-bottom: 20px;
+            }
+
+        #fileInput {
+            display: none;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #003d7a 0%, #0055a5 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-block;
+        }
+
+            .btn:hover {
+                transform: translateY(-1px);
+                box-shadow: 0 4px 12px rgba(0, 61, 122, 0.3);
+            }
+
+            .btn:disabled {
+                opacity: 0.5;
+                cursor: not-allowed;
+                transform: none;
+            }
+
+        .preview {
+            display: none;
+            margin-top: 30px;
+        }
+
+            .preview.show {
+                display: block;
+            }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .info-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 4px;
+            border-left: 3px solid #0055a5;
+        }
+
+        .info-label {
+            font-size: 11px;
+            color: #666;
+            text-transform: uppercase;
+            font-weight: 600;
+            margin-bottom: 6px;
+            letter-spacing: 0.3px;
+        }
+
+        .info-value {
+            font-size: 14px;
+            color: #333;
+            word-break: break-word;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="header-logo">
+                <img src="Logo_CGD.png" alt="Logo CGD">
+            </div>
+            <div class="header-content">
+                <h1>Banco Caixa Geral – Brasil | Grupo Caixa Geral de Depósitos, S.A.</h1>
+                <p>Gerador de Comprovantes SWIFT - Mensagens pacs.008</p>
+            </div>
+        </div>
+
+        <div class="content">
+            <div class="section-title">Upload de Arquivo</div>
+
+            <div class="upload-area" id="uploadArea">
+                <div style="font-size: 48px; margin-bottom: 20px;">📄</div>
+                <h3>Arraste seu arquivo PDF aqui</h3>
+                <p style="margin: 10px 0; color: #666;">ou</p>
+                <button class="btn" onclick="document.getElementById('fileInput').click()">
+                    Selecionar Arquivo
+                </button>
+                <input type="file" id="fileInput" accept=".pdf,application/pdf" />
+            </div>
+
+            <div id="message"></div>
+
+            <div class="preview" id="preview">
+                <div class="section-title">Dados Extraídos</div>
+                <div class="info-grid" id="infoGrid"></div>
+
+                <div style="margin-top: 25px; padding: 20px; background: #f8f9fa; border-radius: 6px; border-left: 4px solid #0055a5;">
+                    <label style="display: flex; align-items: center; cursor: pointer; font-size: 14px; color: #333;">
+                        <input type="checkbox" id="showOriginalMsg" style="margin-right: 10px; width: 18px; height: 18px; cursor: pointer;">
+                        <span style="font-weight: 500;">Exibir mensagem original no comprovante</span>
+                    </label>
+                    <p style="margin: 8px 0 0 28px; font-size: 12px; color: #666;">
+                        Inclui os dados técnicos da mensagem SWIFT no final do PDF
+                    </p>
+                </div>
+
+                <button class="btn" id="generateBtn" style="margin-top: 20px;">
+                    Gerar Comprovante PDF
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        let extractedData = {};
+        let originalPdfText = '';
+
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const preview = document.getElementById('preview');
+        const infoGrid = document.getElementById('infoGrid');
+        const message = document.getElementById('message');
+        const generateBtn = document.getElementById('generateBtn');
+
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            if (file) processFile(file);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) processFile(file);
+        });
+
+        function showMessage(text, type) {
+            message.innerHTML = `<div class="alert alert-${type}">${text}</div>`;
+            setTimeout(() => message.innerHTML = '', 5000);
+        }
+
+        async function processFile(file) {
+            if (!file.type.includes('pdf')) {
+                showMessage('❌ Por favor, selecione um arquivo PDF', 'error');
+                return;
+            }
+
+            try {
+                showMessage('⏳ Processando arquivo...', 'success');
+                const arrayBuffer = await file.arrayBuffer();
+                const pdf = await pdfjsLib.getDocument(arrayBuffer).promise;
+
+                let fullText = '';
+                for (let i = 1; i <= pdf.numPages; i++) {
+                    const page = await pdf.getPage(i);
+                    const textContent = await page.getTextContent();
+                    const pageText = textContent.items.map(item => item.str).join(' ');
+                    fullText += pageText + ' ';
+                }
+
+                originalPdfText = fullText;
+                parseSwiftData(fullText);
+                showMessage('✅ Arquivo processado com sucesso!', 'success');
+            } catch (error) {
+                showMessage('❌ Erro ao processar arquivo: ' + error.message, 'error');
+                console.error(error);
+            }
+        }
+
+        function extractValue(text, pattern) {
+            const match = text.match(pattern);
+            return match ? match[1].trim() : 'Não informado';
+        }
+
+        function extractXmlTag(text, tag) {
+            const pattern = new RegExp(`<${tag}>([^<]+)</${tag}>`, 'i');
+            const match = text.match(pattern);
+            return match ? match[1].trim() : 'Não informado';
+        }
+
+        function extractHeaderInfo(text) {
+            const headerInfo = {
+                messageInputRef: extractValue(text, /Message Input Reference\s*:\s*([^\s]+)/i),
+                networkStatus: extractValue(text, /Network Delivery Status\s*:\s*([^\n]+)/i),
+                priority: extractValue(text, /Priority\/Delivery\s*:\s*([^\n]+)/i),
+                requestorDN: extractValue(text, /Requestor DN\s*:\s*([^\n]+)/i),
+                responderDN: extractValue(text, /Responder DN\s*:\s*([^\n]+)/i),
+                userReference: extractValue(text, /User Reference\s*:\s*(\d+)/i),
+                swiftReference: extractValue(text, /SWIFT Reference\s*:\s*([^\n]+)/i),
+                uetrHeader: extractValue(text, /UETR\s*:\s*([a-f0-9\-]+)/i),
+                storeForwardTime: extractValue(text, /Store-and-forward Input Time\s*:\s*([^\n]+)/i)
+            };
+            return headerInfo;
+        }
+
+        function parseSwiftData(text) {
+            const msgId = extractXmlTag(text, 'MsgId');
+            const creationDate = extractXmlTag(text, 'CreDtTm');
+            const settlementDate = extractXmlTag(text, 'IntrBkSttlmDt');
+            const uetr = extractXmlTag(text, 'UETR');
+
+            const amountMatch = text.match(/<IntrBkSttlmAmt\s+Ccy="([^"]+)">([^<]+)<\/IntrBkSttlmAmt>/i);
+            const currency = amountMatch ? amountMatch[1] : 'EUR';
+            const amount = amountMatch ? amountMatch[2] : '0';
+
+            const debtorName = extractXmlTag(text, 'Nm').split('</Nm>')[0];
+            const debtorStreet = extractXmlTag(text, 'StrtNm');
+            const debtorTown = extractXmlTag(text, 'TwnNm');
+            const debtorCountry = extractXmlTag(text, 'Ctry');
+            const debtorAccount = extractXmlTag(text, 'Id');
+
+            const creditorMatch = text.match(/<Cdtr>.*?<Nm>([^<]+)<\/Nm>/i);
+            const creditorName = creditorMatch ? creditorMatch[1].trim() : 'Não informado';
+
+            const creditorAddrMatch = text.match(/<Cdtr>.*?<StrtNm>([^<]+)<\/StrtNm>.*?<TwnNm>([^<]+)<\/TwnNm>.*?<Ctry>([^<]+)<\/Ctry>/is);
+            const creditorStreet = creditorAddrMatch ? creditorAddrMatch[1].trim() : 'Não informado';
+            const creditorTown = creditorAddrMatch ? creditorAddrMatch[2].trim() : 'Não informado';
+            const creditorCountry = creditorAddrMatch ? creditorAddrMatch[3].trim() : 'Não informado';
+
+            const iban = extractXmlTag(text, 'IBAN');
+
+            const debtorBic = text.match(/<DbtrAgt>.*?<BICFI>([^<]+)<\/BICFI>/is);
+            const creditorBic = text.match(/<CdtrAgt>.*?<BICFI>([^<]+)<\/BICFI>/is);
+
+            const remittance = extractXmlTag(text, 'Ustrd');
+
+            // Extrair informações do header
+            const headerInfo = extractHeaderInfo(text);
+
+            extractedData = {
+                'ID da Mensagem': msgId,
+                'Data de Criação': formatDate(creationDate),
+                'Data de Liquidação': formatDate(settlementDate),
+                'UETR': uetr,
+                'Valor': formatCurrency(amount, currency),
+                'Moeda': currency,
+                'Pagador': debtorName,
+                'Endereço Pagador': `${debtorStreet}, ${debtorTown}, ${debtorCountry}`,
+                'Conta Pagador': debtorAccount,
+                'Banco Pagador': debtorBic ? debtorBic[1] : 'Não informado',
+                'Beneficiário': creditorName,
+                'Endereço Beneficiário': `${creditorStreet}, ${creditorTown}, ${creditorCountry}`,
+                'Conta Beneficiário (IBAN)': iban,
+                'Banco Beneficiário': creditorBic ? creditorBic[1] : 'Não informado',
+                'Motivo': remittance,
+                'headerInfo': headerInfo
+            };
+
+            displayData(extractedData);
+            preview.classList.add('show');
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr || dateStr === 'Não informado') return dateStr;
+            try {
+                const date = new Date(dateStr);
+                return date.toLocaleDateString('pt-BR') + ' ' + date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+            } catch {
+                return dateStr;
+            }
+        }
+
+        function formatCurrency(value, currency = 'EUR') {
+            if (!value || value === 'Não informado') return value;
+            const num = parseFloat(value);
+            if (isNaN(num)) return value;
+            return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: currency }).format(num);
+        }
+
+        function displayData(data) {
+            infoGrid.innerHTML = '';
+            for (const [label, value] of Object.entries(data)) {
+                if (label === 'headerInfo') continue; // Pular headerInfo na exibição
+                infoGrid.innerHTML += `
+                            <div class="info-card">
+                                <div class="info-label">${label}</div>
+                                <div class="info-value">${value}</div>
+                            </div>
+                        `;
+            }
+        }
+
+        generateBtn.addEventListener('click', () => {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            const showOriginal = document.getElementById('showOriginalMsg').checked;
+
+            doc.setFillColor(0, 61, 122);
+            doc.rect(0, 0, 210, 50, 'F');
+
+
+                // Adiciona a logo no PDF (x, y, largura, altura)
+                doc.addImage("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALoAAACmCAYAAABtGpURAAAAGXRFWHRTb2Z0d2FyZQBBZG9iZSBJbWFnZVJlYWR5ccllPAAAAyRpVFh0WE1MOmNvbS5hZG9iZS54bXAAAAAAADw/eHBhY2tldCBiZWdpbj0i77u/IiBpZD0iVzVNME1wQ2VoaUh6cmVTek5UY3prYzlkIj8+IDx4OnhtcG1ldGEgeG1sbnM6eD0iYWRvYmU6bnM6bWV0YS8iIHg6eG1wdGs9IkFkb2JlIFhNUCBDb3JlIDUuMC1jMDYxIDY0LjE0MDk0OSwgMjAxMC8xMi8wNy0xMDo1NzowMSAgICAgICAgIj4gPHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj4gPHJkZjpEZXNjcmlwdGlvbiByZGY6YWJvdXQ9IiIgeG1sbnM6eG1wPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvIiB4bWxuczp4bXBNTT0iaHR0cDovL25zLmFkb2JlLmNvbS94YXAvMS4wL21tLyIgeG1sbnM6c3RSZWY9Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC9zVHlwZS9SZXNvdXJjZVJlZiMiIHhtcDpDcmVhdG9yVG9vbD0iQWRvYmUgUGhvdG9zaG9wIENTNS4xIE1hY2ludG9zaCIgeG1wTU06SW5zdGFuY2VJRD0ieG1wLmlpZDpFQTg0QzE5ODJDODYxMUU1QjYwQUI0M0NGREYxMjRDMSIgeG1wTU06RG9jdW1lbnRJRD0ieG1wLmRpZDpFQTg0QzE5OTJDODYxMUU1QjYwQUI0M0NGREYxMjRDMSI+IDx4bXBNTTpEZXJpdmVkRnJvbSBzdFJlZjppbnN0YW5jZUlEPSJ4bXAuaWlkOkVBODRDMTk2MkM4NjExRTVCNjBBQjQzQ0ZERjEyNEMxIiBzdFJlZjpkb2N1bWVudElEPSJ4bXAuZGlkOkVBODRDMTk3MkM4NjExRTVCNjBBQjQzQ0ZERjEyNEMxIi8+IDwvcmRmOkRlc2NyaXB0aW9uPiA8L3JkZjpSREY+IDwveDp4bXBtZXRhPiA8P3hwYWNrZXQgZW5kPSJyIj8+YYHZLwAADfBJREFUeNrsXe1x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", 'PNG', 15, 10, 25, 25);
+
+                // Depois segue o restante do cabeçalho
+                doc.setTextColor(255, 255, 255);
+                doc.setFontSize(13);
+                doc.setFont(undefined, 'bold');
+                doc.text('Banco Caixa Geral – Brasil', 45, 18);
+
+                doc.setFontSize(9);
+                doc.setFont(undefined, 'normal');
+                doc.text('Grupo Caixa Geral de Depósitos, S.A.', 45, 25);
+
+                doc.setFontSize(11);
+                doc.text('Comprovante de Transferência Internacional', 45, 35);
+
+                doc.setFontSize(8);
+                doc.text('Mensagem SWIFT pacs.008', 45, 42);
+
+          
+
+
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(13);
+            doc.setFont(undefined, 'bold');
+            doc.text('Banco Caixa Geral – Brasil', 45, 18);
+
+            doc.setFontSize(9);
+            doc.setFont(undefined, 'normal');
+            doc.text('Grupo Caixa Geral de Depósitos, S.A.', 45, 25);
+
+            doc.setFontSize(11);
+            doc.text('Comprovante de Transferência Internacional', 45, 35);
+
+            doc.setFontSize(8);
+            doc.text('Mensagem SWIFT pacs.008', 45, 42);
+
+            doc.setTextColor(0, 0, 0);
+            let y = 65;
+
+            const addSection = (title, items) => {
+                doc.setFontSize(14);
+                doc.setFont(undefined, 'bold');
+                doc.setTextColor(0, 61, 122);
+                doc.text(title, 20, y);
+                y += 10;
+
+                doc.setFontSize(10);
+                doc.setFont(undefined, 'normal');
+                doc.setTextColor(0, 0, 0);
+
+                items.forEach(([label, value]) => {
+                    doc.setFont(undefined, 'bold');
+                    doc.text(label + ':', 20, y);
+                    doc.setFont(undefined, 'normal');
+                    const lines = doc.splitTextToSize(value, 120);
+                    doc.text(lines, 75, y);
+                    y += 7 * lines.length;
+                });
+
+                y += 5;
+            };
+
+            addSection('Informações da Transação', [
+                ['ID da Mensagem', extractedData['ID da Mensagem']],
+                ['Data de Criação', extractedData['Data de Criação']],
+                ['UETR', extractedData['UETR']],
+                ['Valor', extractedData['Valor']],
+                ['Data de Liquidação', extractedData['Data de Liquidação']]
+            ]);
+
+            addSection('Dados do Pagador', [
+                ['Nome', extractedData['Pagador']],
+                ['Endereço', extractedData['Endereço Pagador']],
+                ['Conta', extractedData['Conta Pagador']],
+                ['Banco', extractedData['Banco Pagador']]
+            ]);
+
+            addSection('Dados do Beneficiário', [
+                ['Nome', extractedData['Beneficiário']],
+                ['Endereço', extractedData['Endereço Beneficiário']],
+                ['Conta (IBAN)', extractedData['Conta Beneficiário (IBAN)']],
+                ['Banco', extractedData['Banco Beneficiário']]
+            ]);
+
+            addSection('Informações Adicionais', [
+                ['Motivo', extractedData['Motivo']]
+            ]);
+
+            // Adicionar mensagem original se checkbox marcado
+            if (showOriginal) {
+                // Criar nova página para a mensagem original
+                doc.addPage();
+
+                // Header na nova página
+                doc.setFillColor(0, 61, 122);
+                doc.rect(0, 0, 210, 40, 'F');
+
+                doc.setTextColor(255, 255, 255);
+                doc.setFontSize(14);
+                doc.setFont(undefined, 'bold');
+                doc.text('Mensagem SWIFT Original', 20, 18);
+
+                doc.setFontSize(9);
+                doc.setFont(undefined, 'normal');
+                doc.text('Dados técnicos da transação', 20, 28);
+
+                // Cabeçalho com informações de transmissão
+                y = 55;
+                doc.setTextColor(0, 0, 0);
+                doc.setFontSize(9);
+                doc.setFont(undefined, 'bold');
+
+                const header = extractedData.headerInfo;
+
+                doc.text('Transmission Status', 20, y);
+                y += 6;
+                doc.setFontSize(8);
+                doc.setFont(undefined, 'normal');
+                doc.text(`Network Delivery Status: ${header.networkStatus}`, 20, y);
+                y += 5;
+                doc.text(`Priority/Delivery: ${header.priority}`, 20, y);
+                y += 5;
+                doc.text(`Message Input Reference: ${header.messageInputRef}`, 20, y);
+                y += 5;
+                doc.text(`User Reference: ${header.userReference}`, 20, y);
+                y += 5;
+                doc.text(`UETR: ${header.uetrHeader}`, 20, y);
+                y += 5;
+                doc.text(`SWIFT Reference: ${header.swiftReference}`, 20, y);
+                y += 5;
+                doc.text(`Store-and-forward Input Time: ${header.storeForwardTime}`, 20, y);
+                y += 10;
+
+                // Linha separadora
+                doc.setDrawColor(200, 200, 200);
+                doc.line(20, y, 190, y);
+                y += 10;
+
+                // XML formatado
+                doc.setFontSize(9);
+                doc.setFont(undefined, 'bold');
+                doc.text('Message Content (XML)', 20, y);
+                y += 8;
+
+                doc.setFontSize(7);
+                doc.setFont('courier', 'normal');
+
+                // Extrair apenas o conteúdo XML do texto original
+                let xmlContent = originalPdfText;
+
+                // Tentar extrair só a parte XML
+                const xmlStart = originalPdfText.indexOf('<?xml');
+                if (xmlStart === -1) {
+                    const appHdrStart = originalPdfText.indexOf('<AppHdr');
+                    if (appHdrStart !== -1) {
+                        xmlContent = originalPdfText.substring(appHdrStart);
+                    }
+                } else {
+                    xmlContent = originalPdfText.substring(xmlStart);
+                }
+
+                // Formatar XML com indentação básica
+                xmlContent = xmlContent
+                    .replace(/></g, '>\n<')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+
+                const xmlLines = xmlContent.split('\n');
+
+                xmlLines.forEach(line => {
+                    if (y > 280) {
+                        doc.addPage();
+                        y = 20;
+                    }
+
+                    // Calcular indentação
+                    const depth = (line.match(/</g) || []).length - (line.match(/\//g) || []).length;
+                    const indent = Math.max(0, depth) * 2;
+
+                    const formattedLine = ' '.repeat(indent) + line.trim();
+                    const lines = doc.splitTextToSize(formattedLine, 170);
+
+                    lines.forEach(l => {
+                        if (y > 280) {
+                            doc.addPage();
+                            y = 20;
+                        }
+                        doc.text(l, 20, y);
+                        y += 3.5;
+                    });
+                });
+            }
+
+            doc.setFontSize(8);
+            doc.setTextColor(128, 128, 128);
+            doc.text(`Documento gerado em ${new Date().toLocaleString('pt-BR')}`, 105, 285, { align: 'center' });
+
+            doc.save('comprovante-swift-' + extractedData['ID da Mensagem'] + '.pdf');
+            showMessage('✅ Comprovante PDF gerado com sucesso!', 'success');
+        });
+    </script>
+</body>
+</html>
